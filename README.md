@@ -20,6 +20,8 @@ Triband UI makes no sound itself. It is a PyQt5 window that sends MIDI to Bitwig
 - VU meters driven by Bitwig's master track level
 - Settings are remembered between sessions
 
+How to use it on a mix, control by control, with recipes: see the **[User Manual](MANUAL.md)**.
+
 ## Requirements
 
 - Linux with ALSA (tested on Deepin 25, Debian based)
@@ -34,11 +36,11 @@ Triband UI makes no sound itself. It is a PyQt5 window that sends MIDI to Bitwig
 Download the `.deb` file from the [Releases](../../releases) page and install it:
 
 ```bash
-sudo dpkg -i triband-ui_1.0.1_all.deb
+sudo dpkg -i triband-ui_1.0.2_all.deb
 sudo apt install -f
 ```
 
-The package installs the program, a menu entry, the Bitwig meter script and a file that loads the virtual MIDI module at boot. Load it once now so you don't have to reboot:
+The package installs the program, a menu entry, the Bitwig meter script and two small configuration files that load the virtual MIDI module at boot with a single device (`midi_devs=1`). Load it once now so you don't have to reboot:
 
 ```bash
 sudo modprobe snd-virmidi midi_devs=1
@@ -54,7 +56,22 @@ sudo modprobe snd-virmidi midi_devs=1
 python3 triband_ui.py
 ```
 
+### Building the package
+
+```bash
+./build-deb.sh
+```
+
+The script copies `triband_ui.py` and `TribandUIMeter.control.js` into `triband-ui-deb/`, sets the file permissions and builds `triband-ui_<version>_all.deb` in the repository root. The version is read from `triband-ui-deb/DEBIAN/control`. Edit the program files in the repository root only; the copies in `triband-ui-deb/` are overwritten on every build.
+
 ## Setting up Bitwig
+
+| Bitwig controller | Port | Direction | What it does |
+|---|---|---|---|
+| Generic MIDI Keyboard | Virtual Raw MIDI/1 | Into Bitwig | Receives the knobs and buttons from Triband UI. All your mappings belong to this controller. |
+| Triband UI Meter | Virtual Raw MIDI/2 | Out of Bitwig | Sends the master track level back to the VU meters. |
+
+Without the first, Triband UI controls nothing. Without the second, everything works except the VU meters.
 
 ### 1. The control connection
 
@@ -133,11 +150,13 @@ Each project keeps its own chain and its own settings. Triband UI controls the p
 
 Opening a preset only changes the window. Nothing is sent to Bitwig until you press **F5**, so opening a file never overwrites a project by accident.
 
+The exception is program start: when Triband UI starts, it sends the last used preset to Bitwig automatically, so the window and Bitwig agree from the beginning.
+
 Settings and presets are stored in `~/.config/triband-ui/`.
 
 ## MIDI implementation
 
-STEREO sends on MIDI channel 1, MID on channel 2 and SIDE on channel 3, using the same CC numbers. Global controls always use channel 1.
+Everything except the global controls follows the mode: STEREO sends on MIDI channel 1, MID on channel 2 and SIDE on channel 3, using the same CC numbers. That includes the per-band controls, the crossovers, BIG and AIR. Only the global controls (Mix, Input Gain, Output Gain and Mode) always use channel 1.
 
 **Per band (Low / Mid / High):**
 
@@ -158,7 +177,7 @@ STEREO sends on MIDI channel 1, MID on channel 2 and SIDE on channel 3, using th
 | Make-up | 73 / 74 / 75 |
 | VCA Color | 76 / 77 / 78 |
 
-**Crossovers and band switches:**
+**Crossovers and band switches (follow the mode):**
 
 | Control | CC |
 |---|---|
