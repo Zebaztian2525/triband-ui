@@ -379,6 +379,7 @@ class CycleButton(QPushButton):
         self.index = 0
         self.setFixedHeight(22)
         self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.NoFocus)
         self.setContextMenuPolicy(Qt.PreventContextMenu)
         self.setStyleSheet("""
             QPushButton {
@@ -1076,6 +1077,7 @@ class MainPanel(QWidget):
         vca_lbl.setStyleSheet("border: none; color: #D1D5DB; font-size: 8px; font-weight: bold; background: transparent;")
         vca_col.addWidget(vca_lbl)
         vca_col.addWidget(self.make_cycle(f"{bnd} VCA", ["Clear", "Prism", "Transistor", "Saturate"]))
+        vca_col.addStretch()
         out_row.addStretch()
         out_row.addLayout(vca_col)
         out_row.addSpacing(14)
