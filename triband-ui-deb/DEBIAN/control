@@ -1,0 +1,11 @@
+Package: triband-ui
+Version: 1.0.1
+Section: sound
+Priority: optional
+Architecture: all
+Depends: python3, python3-pyqt5, python3-mido, python3-rtmidi, alsa-utils
+Maintainer: Jan Ekbom <jan.ekbom@protonmail.com>
+Description: Three-band compressor control surface for Bitwig Studio
+ A PyQt5 control surface that drives a three-band Compressor+ chain
+ in Bitwig Studio over MIDI, with stereo and mid/side modes, per-band
+ solo, presets and VU meters.

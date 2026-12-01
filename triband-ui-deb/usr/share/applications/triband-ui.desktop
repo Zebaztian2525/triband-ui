@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Triband UI
+Comment=Three-band compressor control surface for Bitwig Studio
+Exec=triband-ui
+Icon=triband-ui
+Terminal=false
+Categories=AudioVideo;Audio;Midi;
