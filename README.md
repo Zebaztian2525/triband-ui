@@ -103,18 +103,26 @@ cp bitwig/Triband.bwpreset "$HOME/Bitwig Studio/Library/Presets/Chain/"
 
 Then drag it from the browser onto your master track. This is what it contains, if you want to build it yourself:
 
+![Triband device chain](docs/chain.svg)
+
 ```
 Chain                       Wet Gain ← OUTPUT GAIN, Mix ← MIX
 └─ Tool                     Gain ← INPUT GAIN
 └─ FX Selector              layer ← MODE
    ├─ 1: Multiband FX-3                       (STEREO)
-   │     ├─ Low:  Compressor+  (Sidechain FX: Filter, high-pass ~100 Hz, resonance 0 ← BIG)
+   │     ├─ Low:  Compressor+  (sidechain high-pass ~100 Hz ← BIG)
    │     ├─ Mid:  Compressor+
    │     └─ High: Compressor+ → EQ (high shelf ~10 kHz, +3 dB ← AIR)
    └─ 2: Mid-Side Split
          ├─ Mid:  copy of the Multiband FX-3 above   (MID)
          └─ Side: copy of the Multiband FX-3 above   (SIDE)
 ```
+
+![The stereo layer, with the High band's Compressor+ and the AIR EQ](docs/chain-stereo.png)
+*The stereo layer, with the High band's Compressor+ and the AIR EQ*
+
+![The Mid-Side Split layer](docs/chain-midside.png)
+*The Mid-Side Split layer*
 
 ### 4. Mapping
 

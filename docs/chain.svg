@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="960" height="720" rx="14" fill="#1B1D21"/>
+
+  <!-- Title -->
+  <text x="30" y="42" font-size="22" font-weight="bold" fill="#F3F4F6">Triband UI: the Bitwig device chain</text>
+  <text x="30" y="66" font-size="13" fill="#9CA3AF">Yellow text = the Triband UI control mapped to that parameter</text>
+
+  <!-- ===== Left: Chain ===== -->
+  <rect x="20" y="88" width="450" height="610" rx="12" fill="#23262B" stroke="#6B7280" stroke-width="1.5"/>
+  <text x="40" y="118" font-size="17" font-weight="bold" fill="#FFFFFF">Chain</text>
+  <text x="40" y="140" font-size="13" fill="#D1D5DB">Wet Gain <tspan fill="#F4D03F">← OUTPUT GAIN</tspan>   ·   Mix <tspan fill="#F4D03F">← MIX</tspan></text>
+
+  <!-- Tool -->
+  <rect x="40" y="156" width="410" height="56" rx="8" fill="#2D3036" stroke="#4B5563"/>
+  <text x="58" y="181" font-size="15" font-weight="bold" fill="#F3F4F6">Tool</text>
+  <text x="58" y="201" font-size="13" fill="#D1D5DB">Gain <tspan fill="#F4D03F">← INPUT GAIN</tspan></text>
+
+  <line x1="245" y1="212" x2="245" y2="232" stroke="#9CA3AF" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- FX Selector -->
+  <rect x="40" y="236" width="410" height="446" rx="8" fill="#2D3036" stroke="#4B5563"/>
+  <text x="58" y="262" font-size="15" font-weight="bold" fill="#F3F4F6">FX Selector</text>
+  <text x="58" y="282" font-size="13" fill="#D1D5DB">Selected layer <tspan fill="#F4D03F">← MODE</tspan> (0 = Stereo, 64/127 = Mid/Side)</text>
+
+  <!-- Layer 1 -->
+  <rect x="58" y="298" width="374" height="92" rx="8" fill="#363A41" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="74" y="322" font-size="14" font-weight="bold" fill="#F59E0B">Layer 1 · STEREO</text>
+  <text x="74" y="346" font-size="14" fill="#F3F4F6">Multiband FX-3</text>
+  <text x="74" y="370" font-size="12" fill="#9CA3AF">Triband UI sends on MIDI channel 1</text>
+
+  <!-- Layer 2 -->
+  <rect x="58" y="404" width="374" height="262" rx="8" fill="#363A41" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="74" y="428" font-size="14" font-weight="bold" fill="#22C55E">Layer 2 · MID / SIDE</text>
+  <text x="74" y="452" font-size="14" fill="#F3F4F6">Mid-Side Split</text>
+
+  <rect x="76" y="468" width="338" height="86" rx="8" fill="#2D3036" stroke="#4B5563"/>
+  <text x="92" y="492" font-size="13" font-weight="bold" fill="#22C55E">Mid</text>
+  <text x="92" y="514" font-size="14" fill="#F3F4F6">Multiband FX-3 (copy)</text>
+  <text x="92" y="538" font-size="12" fill="#9CA3AF">Triband UI sends on MIDI channel 2</text>
+
+  <rect x="76" y="566" width="338" height="86" rx="8" fill="#2D3036" stroke="#4B5563"/>
+  <text x="92" y="590" font-size="13" font-weight="bold" fill="#EF4444">Side</text>
+  <text x="92" y="612" font-size="14" fill="#F3F4F6">Multiband FX-3 (copy)</text>
+  <text x="92" y="636" font-size="12" fill="#9CA3AF">Triband UI sends on MIDI channel 3</text>
+
+  <!-- Dashed links to detail -->
+  <line x1="432" y1="344" x2="488" y2="344" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <line x1="414" y1="511" x2="472" y2="511" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <line x1="414" y1="609" x2="472" y2="609" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <line x1="472" y1="511" x2="472" y2="609" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <line x1="472" y1="560" x2="488" y2="560" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+  <!-- ===== Right: inside each Multiband FX-3 ===== -->
+  <rect x="490" y="88" width="450" height="610" rx="12" fill="#23262B" stroke="#6B7280" stroke-width="1.5"/>
+  <text x="510" y="118" font-size="17" font-weight="bold" fill="#FFFFFF">Inside each Multiband FX-3</text>
+  <text x="510" y="142" font-size="13" fill="#D1D5DB">Low crossover <tspan fill="#F4D03F">← LOW X-OVER</tspan></text>
+  <text x="510" y="162" font-size="13" fill="#D1D5DB">High crossover <tspan fill="#F4D03F">← HIGH X-OVER</tspan></text>
+
+  <!-- Low band -->
+  <rect x="510" y="178" width="410" height="118" rx="8" fill="#2D3036" stroke="#4B5563"/>
+  <rect x="510" y="178" width="8" height="118" rx="3" fill="#EF4444"/>
+  <text x="532" y="202" font-size="14" font-weight="bold" fill="#EF4444">LOW</text>
+  <text x="532" y="226" font-size="13" fill="#F3F4F6">Compressor+ <tspan fill="#F4D03F">← band controls</tspan></text>
+  <text x="532" y="250" font-size="12" fill="#D1D5DB">Sidechain FX: Filter, high-pass ~100 Hz, resonance 0</text>
+  <text x="532" y="274" font-size="12" fill="#D1D5DB">Filter on/off <tspan fill="#F4D03F">← BIG</tspan></text>
+
+  <!-- Mid band -->
+  <rect x="510" y="308" width="410" height="66" rx="8" fill="#2D3036" stroke="#4B5563"/>
+  <rect x="510" y="308" width="8" height="66" rx="3" fill="#EAB308"/>
+  <text x="532" y="332" font-size="14" font-weight="bold" fill="#EAB308">MID</text>
+  <text x="532" y="356" font-size="13" fill="#F3F4F6">Compressor+ <tspan fill="#F4D03F">← band controls</tspan></text>
+
+  <!-- High band -->
+  <rect x="510" y="386" width="410" height="118" rx="8" fill="#2D3036" stroke="#4B5563"/>
+  <rect x="510" y="386" width="8" height="118" rx="3" fill="#3B82F6"/>
+  <text x="532" y="410" font-size="14" font-weight="bold" fill="#3B82F6">HIGH</text>
+  <text x="532" y="434" font-size="13" fill="#F3F4F6">Compressor+ <tspan fill="#F4D03F">← band controls</tspan></text>
+  <text x="532" y="458" font-size="12" fill="#D1D5DB">→ EQ after the compressor: high shelf ~10 kHz, +3 dB</text>
+  <text x="532" y="482" font-size="12" fill="#D1D5DB">EQ on/off <tspan fill="#F4D03F">← AIR</tspan></text>
+
+  <!-- Per band -->
+  <text x="510" y="532" font-size="14" font-weight="bold" fill="#FFFFFF">For every band</text>
+  <text x="510" y="556" font-size="13" fill="#D1D5DB">Band M (mute) button <tspan fill="#F4D03F">← STATUS: MUTE, and SOLO</tspan></text>
+  <text x="510" y="578" font-size="13" fill="#D1D5DB">Compressor+ on/off <tspan fill="#F4D03F">← STATUS: BYP</tspan></text>
+  <text x="510" y="600" font-size="13" fill="#D1D5DB">Band level <tspan fill="#F4D03F">← GAIN</tspan></text>
+
+  <text x="510" y="634" font-size="12" fill="#9CA3AF">Band controls: Threshold, Attack, Release, Ratio, Knee,</text>
+  <text x="510" y="652" font-size="12" fill="#9CA3AF">Relax, Auto Timing, Character, GR Mode, VCA Color, Make-up</text>
+  <text x="510" y="676" font-size="12" fill="#9CA3AF">SOLO needs no mapping of its own: it uses the M buttons.</text>
+</svg>
