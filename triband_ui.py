@@ -7,7 +7,7 @@ import os
 import mido
 from PyQt5.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QFrame, QPushButton, QShortcut, QFileDialog
+    QLabel, QFrame, QPushButton, QShortcut, QFileDialog, QSizePolicy
 )
 from PyQt5.QtCore import Qt, QPointF, QRectF, pyqtSignal, QTimer
 from PyQt5.QtGui import QPainter, QColor, QPen, QBrush, QFont, QLinearGradient, QRadialGradient, QKeySequence, QIcon
@@ -507,7 +507,6 @@ class MainPanel(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Triband UI - Three Band Compressor Control for Bitwig")
-        self.setFixedSize(1120, 680)
         self.knobs = {}
         self.cycles = {}
         self.mode = 0
@@ -521,6 +520,7 @@ class MainPanel(QWidget):
         self.init_midi()
         self.init_meter_in()
         self.init_ui()
+        self.setFixedSize(1120, self.layout().sizeHint().height())
         if self.load_state():
             self.send_all()
         QShortcut(QKeySequence("F5"), self, activated=self.send_all)
@@ -884,35 +884,63 @@ class MainPanel(QWidget):
         left_top.addWidget(brand)
 
         input_box = self.create_section_box("INPUT")
+        input_box.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)
         in_knob = self.make_knob("GAIN", "(dB)", size=54, map_key="Input Gain")
         input_box.layout().addWidget(in_knob, alignment=Qt.AlignCenter)
-        left_top.addWidget(input_box)
+        left_top.addWidget(input_box, alignment=Qt.AlignLeft)
         top_layout.addLayout(left_top)
 
         # 2. MODE (Stereo / Mid / Side)
         mode_box = self.create_section_box("MODE")
+        mode_box.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)
         self.mode_sel = ModeSelector()
         self.mode_sel.modeChanged.connect(self.set_mode)
         mode_box.layout().addWidget(self.mode_sel, alignment=Qt.AlignCenter)
         top_layout.addWidget(mode_box, alignment=Qt.AlignBottom)
 
-        # 3. VU meters (left / right)
-        vu_container = QWidget()
-        vu_layout = QHBoxLayout(vu_container)
-        vu_layout.setContentsMargins(10, 4, 10, 0)
+        # 3. Preset name, file buttons and VU meters, centred between MODE and OUTPUT
+        center_col = QVBoxLayout()
+        center_col.setSpacing(6)
+        center_col.addStretch()
+        self.file_label = QLabel("")
+        self.file_label.setAlignment(Qt.AlignCenter)
+        self.file_label.setStyleSheet("color: #9CA3AF; font-size: 11px; font-weight: bold; background: transparent;")
+        center_col.addWidget(self.file_label)
+        btn_style = ("QPushButton { background-color: #181A1D; color: #D1D5DB; border: 1px solid #4B5563; "
+                     "border-radius: 4px; font-size: 9px; font-weight: bold; } "
+                     "QPushButton:hover { background-color: #23262B; }")
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(10)
+        btn_row.addStretch()
+        for text, slot in (("OPEN", self.open_file), ("SAVE", self.save_now), ("SAVE AS", self.save_as)):
+            b = QPushButton(text)
+            b.setFixedSize(104, 22)  # same width for all three, wide enough for "SAVE AS"
+            b.setCursor(Qt.PointingHandCursor)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setStyleSheet(btn_style)
+            b.clicked.connect(slot)
+            btn_row.addWidget(b)
+        btn_row.addStretch()
+        center_col.addLayout(btn_row)
+        vu_layout = QHBoxLayout()
+        vu_layout.setContentsMargins(0, 4, 0, 0)
         vu_layout.setSpacing(16)
         self.vu_left = VUMeter("LEFT")
         self.vu_right = VUMeter("RIGHT")
         vu_layout.addWidget(self.vu_left)
         vu_layout.addWidget(self.vu_right)
-        top_layout.addWidget(vu_container, alignment=Qt.AlignBottom)
+        center_col.addLayout(vu_layout)
+        top_layout.addStretch(1)
+        top_layout.addLayout(center_col)
+        top_layout.addStretch(1)
 
         # 4. Model label + OUTPUT (Mix & Gain)
         right_top = QVBoxLayout()
-        model_lbl = QLabel("UI\nTHREE BAND STEREO · M/S COMPRESSOR")
+        model_lbl = QLabel("THREE BAND STEREO · M/S COMPRESSOR")
         model_lbl.setAlignment(Qt.AlignRight)
         model_lbl.setStyleSheet("color: #E5E7EB; font-family: Arial; font-size: 11px; font-weight: bold;")
         right_top.addWidget(model_lbl)
+        right_top.addStretch()
 
         out_box = self.create_section_box("OUTPUT")
         out_row = QHBoxLayout()
@@ -931,7 +959,7 @@ class MainPanel(QWidget):
         bottom_layout.setSpacing(8)
 
         # LOW BAND
-        low_band = self.create_band_section(
+        low_band = self.low_band = self.create_band_section(
             title="LOW BAND",
             switch_label="BIG",
             thresh_key="Lo Threshold",
@@ -943,13 +971,13 @@ class MainPanel(QWidget):
 
         # LOW X-OVER
         lo_xover_col = QVBoxLayout()
-        lo_xover_knob = self.make_knob("LOW X-OVER", "FREQ (Hz)", size=56, is_grey=True, map_key="Lo Freq")
+        lo_xover_knob = self.lo_xover_knob = self.make_knob("LOW X-OVER", "FREQ (Hz)", size=56, is_grey=True, map_key="Lo Freq")
         lo_xover_col.addWidget(lo_xover_knob, alignment=Qt.AlignTop | Qt.AlignHCenter)
         lo_xover_col.addStretch()
         bottom_layout.addLayout(lo_xover_col)
 
         # MID BAND
-        mid_band = self.create_band_section(
+        mid_band = self.mid_band = self.create_band_section(
             title="MID BAND",
             switch_label=None,
             thresh_key="Mid Threshold",
@@ -961,13 +989,13 @@ class MainPanel(QWidget):
 
         # HIGH X-OVER
         hi_xover_col = QVBoxLayout()
-        hi_xover_knob = self.make_knob("HIGH X-OVER", "FREQ (Hz)", size=56, is_grey=True, map_key="Hi Freq")
+        hi_xover_knob = self.hi_xover_knob = self.make_knob("HIGH X-OVER", "FREQ (Hz)", size=56, is_grey=True, map_key="Hi Freq")
         hi_xover_col.addWidget(hi_xover_knob, alignment=Qt.AlignTop | Qt.AlignHCenter)
         hi_xover_col.addStretch()
         bottom_layout.addLayout(hi_xover_col)
 
         # HIGH BAND
-        high_band = self.create_band_section(
+        high_band = self.high_band = self.create_band_section(
             title="HIGH BAND",
             switch_label="AIR",
             thresh_key="Hi Threshold",
@@ -978,20 +1006,6 @@ class MainPanel(QWidget):
         bottom_layout.addWidget(high_band)
 
         main_layout.addLayout(bottom_layout)
-
-        self.file_label = QLabel("", self)
-        self.file_label.setGeometry(413, 24, 460, 22)
-        self.file_label.setAlignment(Qt.AlignCenter)
-        self.file_label.setStyleSheet("color: #9CA3AF; font-size: 11px; font-weight: bold; background: transparent;")
-        btn_style = ("QPushButton { background-color: #181A1D; color: #D1D5DB; border: 1px solid #4B5563; "
-                     "border-radius: 4px; font-size: 9px; font-weight: bold; } "
-                     "QPushButton:hover { background-color: #23262B; }")
-        for text, x, w, slot in (("OPEN", 501, 80, self.open_file), ("SAVE", 591, 80, self.save_now), ("SAVE AS", 681, 104, self.save_as)):
-            b = QPushButton(text, self)
-            b.setGeometry(x, 50, w, 22)
-            b.setCursor(Qt.PointingHandCursor)
-            b.setStyleSheet(btn_style)
-            b.clicked.connect(slot)
 
     def create_section_box(self, title):
         box = QFrame()
@@ -1073,6 +1087,7 @@ class MainPanel(QWidget):
         vca_col = QVBoxLayout()
         vca_col.setSpacing(1)
         vca_lbl = QLabel("VCA COLOR")
+        vca_lbl.setFixedHeight(16)  # same height as the label area at the top of a Knob
         vca_lbl.setAlignment(Qt.AlignCenter)
         vca_lbl.setStyleSheet("border: none; color: #D1D5DB; font-size: 8px; font-weight: bold; background: transparent;")
         vca_col.addWidget(vca_lbl)
@@ -1081,7 +1096,7 @@ class MainPanel(QWidget):
         out_row.addStretch()
         out_row.addLayout(vca_col)
         out_row.addSpacing(14)
-        out_row.addWidget(self.make_knob("MAKE-UP", "(dB)", size=26, map_key=f"{bnd} Makeup"))
+        out_row.addWidget(self.make_knob("MAKE-UP", "(dB)", size=26, map_key=f"{bnd} Makeup"), alignment=Qt.AlignTop)
         out_row.addStretch()
         layout.addLayout(out_row)
 
@@ -1140,13 +1155,14 @@ class MainPanel(QWidget):
         pen = QPen(QColor("#D1D5DB"), 2.0)
         painter.setPen(pen)
 
-        # Left X (between Low and Mid)
-        painter.drawLine(308, 315, 368, 465)
-        painter.drawLine(368, 315, 308, 465)
-
-        # Right X (between Mid and High)
-        painter.drawLine(752, 315, 812, 465)
-        painter.drawLine(812, 315, 752, 465)
+        # One X in the gap between each pair of bands, below the crossover knob
+        for left, right, knob in ((self.low_band, self.mid_band, self.lo_xover_knob),
+                                  (self.mid_band, self.high_band, self.hi_xover_knob)):
+            cx = (left.geometry().right() + right.geometry().left()) / 2
+            top = knob.geometry().bottom() + 17
+            bottom = min(top + 150, left.geometry().bottom() - 20)
+            painter.drawLine(QPointF(cx - 30, top), QPointF(cx + 30, bottom))
+            painter.drawLine(QPointF(cx + 30, top), QPointF(cx - 30, bottom))
 
     def closeEvent(self, event):
         self.save_state()
