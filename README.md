@@ -8,7 +8,7 @@ Triband UI makes no sound itself. It is a PyQt5 window that sends MIDI to Bitwig
 
 ## Features
 
-- Three bands (Low, Mid, High) with Threshold, Attack, Release, Ratio, Knee, Relax, Auto Timing, Character, GR Mode, VCA Color, Make-up and band Gain
+- Three bands (Low, Mid, High) with Threshold, Attack, Release, Ratio, Knee, Relax, Auto Timing, Character, GR Mode, VCA Color, Input, Make-up and band Gain
 - Low and High crossover frequencies
 - **BIG** (low band): makes the compressor less sensitive to low end, keeping a thick bottom
 - **AIR** (high band): a gentle high-shelf lift after compression
@@ -182,6 +182,7 @@ Everything except the global controls follows the mode: STEREO sends on MIDI cha
 | GR Mode | 55 / 56 / 57 |
 | Mute (127 = muted) | 60 / 62 / 64 |
 | Bypass (127 = active, 0 = bypassed) | 61 / 63 / 65 |
+| Input (Compressor+ input gain) | 79 / 80 / 81 |
 | Make-up | 73 / 74 / 75 |
 | VCA Color | 76 / 77 / 78 |
 

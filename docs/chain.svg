@@ -91,7 +91,8 @@
   <text x="510" y="578" font-size="13" fill="#D1D5DB">Compressor+ on/off <tspan fill="#F4D03F">← STATUS: BYP</tspan></text>
   <text x="510" y="600" font-size="13" fill="#D1D5DB">Band level <tspan fill="#F4D03F">← GAIN</tspan></text>
 
-  <text x="510" y="634" font-size="12" fill="#9CA3AF">Band controls: Threshold, Attack, Release, Ratio, Knee,</text>
-  <text x="510" y="652" font-size="12" fill="#9CA3AF">Relax, Auto Timing, Character, GR Mode, VCA Color, Make-up</text>
-  <text x="510" y="676" font-size="12" fill="#9CA3AF">SOLO needs no mapping of its own: it uses the M buttons.</text>
+  <text x="510" y="626" font-size="12" fill="#9CA3AF">Band controls: Input, Threshold, Attack, Release, Ratio,</text>
+  <text x="510" y="643" font-size="12" fill="#9CA3AF">Knee, Relax, Auto Timing, Character, GR Mode, VCA Color,</text>
+  <text x="510" y="660" font-size="12" fill="#9CA3AF">Make-up</text>
+  <text x="510" y="682" font-size="12" fill="#9CA3AF">SOLO needs no mapping of its own: it uses the M buttons.</text>
 </svg>

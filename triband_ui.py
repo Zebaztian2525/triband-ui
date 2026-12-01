@@ -43,6 +43,7 @@ CC_MAP = {
     "BIG": 66, "AIR": 67,
     "Lo Makeup": 73, "Mid Makeup": 74, "Hi Makeup": 75,
     "Lo VCA": 76, "Mid VCA": 77, "Hi VCA": 78,
+    "Lo Input": 79, "Mid Input": 80, "Hi Input": 81,
 }
 
 
@@ -689,6 +690,18 @@ class MainPanel(QWidget):
             "solos": {k: bool(w.on) for k, w in self.solos.items()},
         }
 
+    def fill_defaults(self, snap):
+        """Give knobs missing from a saved snapshot their default value.
+
+        Presets saved before a knob existed (e.g. the per-band INPUT) then load
+        with that knob at its default instead of keeping the previous value.
+        """
+        knobs = snap.setdefault("knobs", {})
+        for k, w in self.knobs.items():
+            if k not in GLOBAL_KNOBS:
+                knobs.setdefault(k, w.default_value)
+        return snap
+
     def apply_snapshot(self, snap, include_globals=False):
         for k, v in snap.get("knobs", {}).items():
             if k in self.knobs and (include_globals or k not in GLOBAL_KNOBS):
@@ -750,9 +763,9 @@ class MainPanel(QWidget):
             return False
         if "modes" not in data:
             # Old format: everything belongs to STEREO
-            self.apply_snapshot(data, include_globals=True)
+            self.apply_snapshot(self.fill_defaults(data), include_globals=True)
             return True
-        modes = {int(m): snap for m, snap in data["modes"].items()}
+        modes = {int(m): self.fill_defaults(snap) for m, snap in data["modes"].items()}
         mode = int(data.get("mode", 0))
         if mode not in (0, 1, 2):
             mode = 0
@@ -1080,7 +1093,7 @@ class MainPanel(QWidget):
 
         layout.addLayout(upper_row)
 
-        # VCA COLOR + MAKE-UP
+        # VCA COLOR + INPUT + MAKE-UP
         out_row = QHBoxLayout()
         out_row.setSpacing(6)
         bnd = gain_key.split()[0]
@@ -1096,6 +1109,7 @@ class MainPanel(QWidget):
         out_row.addStretch()
         out_row.addLayout(vca_col)
         out_row.addSpacing(14)
+        out_row.addWidget(self.make_knob("INPUT", "(dB)", size=26, map_key=f"{bnd} Input"), alignment=Qt.AlignTop)
         out_row.addWidget(self.make_knob("MAKE-UP", "(dB)", size=26, map_key=f"{bnd} Makeup"), alignment=Qt.AlignTop)
         out_row.addStretch()
         layout.addLayout(out_row)

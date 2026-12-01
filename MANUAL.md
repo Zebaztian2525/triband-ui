@@ -73,6 +73,7 @@ Each band has the same main controls.
 | **SOLO** | Listen to this band only. Works across MID and SIDE too: soloing a band in MID silences the whole SIDE part. |
 | **STATUS** | **MUTE** silences the band. **ON** is normal. **BYP** bypasses the compressor: the band still plays, just uncompressed. |
 | **VCA COLOR** | The tone the compressor adds when it works: **Clear** (no colour), **Prism** (a blend of single-band and multiband behaviour), **Transistor** (a steady analog feel, slightly fuller lows and softer highs when compressing), **Saturate** (a moving, tape-like feel with a midrange lift when compressing). |
+| **INPUT** | Gain into this band's compressor, ±24 dB. Centre = 0 dB. More input means more compression at the same threshold, and it drives the VCA COLOR harder. |
 | **MAKE-UP** | Gain after the compressor, to win back the level that compression took away. Centre = 0 dB. |
 | **ATTACK** | How fast the compressor grabs a signal that goes over the threshold. Slow attack lets transients (the snap of drums, picking, consonants) through. |
 | **RELEASE** | How fast it lets go when the signal falls below the threshold. Very fast release can make the sound pump or distort; slow release sounds smoother. |
@@ -134,6 +135,8 @@ Do the matching with MIX at 100 %, and blend afterwards.
 These three selectors shape *how* each band compresses. The suggestions below are starting points, based on what each mode is designed to do. They are not rules: step through the options while the music plays and keep what sounds right.
 
 A general tip: colour works best in moderation. Use a coloured VCA mode (Transistor or Saturate) on one or two bands rather than all three, and compare with Clear now and then.
+
+To hear more of a band's colour, turn up that band's **INPUT**. The compressor is then driven harder, so the VCA COLOR becomes more obvious. Turn **MAKE-UP** down by the same amount, so the band does not simply get louder: you then hear the colour, not the extra level. Because INPUT also pushes the signal further over the threshold, you may want to raise the THRESHOLD a little if the band starts to compress more than you want.
 
 ### Low band
 
