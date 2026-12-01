@@ -6,8 +6,8 @@ import json
 import os
 import mido
 from PyQt5.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QFrame, QPushButton, QSizePolicy, QShortcut, QFileDialog
+    QApplication, QWidget, QVBoxLayout, QHBoxLayout,
+    QLabel, QFrame, QPushButton, QShortcut, QFileDialog
 )
 from PyQt5.QtCore import Qt, QPointF, QRectF, pyqtSignal, QTimer
 from PyQt5.QtGui import QPainter, QColor, QPen, QBrush, QFont, QLinearGradient, QRadialGradient, QKeySequence, QIcon
@@ -20,52 +20,34 @@ STATE_FILE = os.path.join(CONFIG_DIR, "default.json")
 PROJECT_DIR = os.path.join(CONFIG_DIR, "presets")
 LAST_FILE = os.path.join(CONFIG_DIR, "last.txt")
 GLOBAL_KNOBS = ("Input Gain", "Output Gain", "Mix")
-GLOBAL_SWITCHES = ("S/C",)
-GLOBAL_CCS = {29, 30, 31, 68, 69}
+GLOBAL_CCS = {29, 30, 31, 69}
 MODE_VALUES = {0: 0, 1: 64, 2: 127}
 
-# Din ursprungliga mappning + extra CC för de tre separata banden i Bitwig
+# CC number for each control. Per-band and crossover controls are sent on the
+# channel of the current mode (1 = STEREO, 2 = MID, 3 = SIDE); GLOBAL_CCS always on channel 1.
 CC_MAP = {
-    # Dina ursprungliga CC (20-29)
-    "Lo Gain": (0, 20),
-    "Mid Gain": (0, 21),
-    "Hi Gain": (0, 22),
-    "Lo Freq": (0, 23),
-    "Hi Freq": (0, 24),
-    "Mid Threshold": (0, 25),  # Huvud-Threshold
-    "Ratio": (0, 26),          # Extra kontroll
-    "Mid Attack": (0, 27),     # Huvud-Attack
-    "Mid Release": (0, 28),    # Huvud-Release
-    "Mix": (0, 29),
-
-    # Extra CC för full kontroll över alla 3 band i Bitwig (30-42)
-    "Input Gain": (0, 30),
-    "Output Gain": (0, 31),
-    "Lo Threshold": (0, 32),
-    "Lo Attack": (0, 33),
-    "Lo Release": (0, 34),
-    "Hi Threshold": (0, 35),
-    "Hi Attack": (0, 36),
-    "Hi Release": (0, 37),
-
-    # Extra Compressor+ per band (Low / Mid / High)
-    "Lo Ratio": (0, 40), "Mid Ratio": (0, 41), "Hi Ratio": (0, 42),
-    "Lo Knee": (0, 43), "Mid Knee": (0, 44), "Hi Knee": (0, 45),
-    "Lo Relax": (0, 46), "Mid Relax": (0, 47), "Hi Relax": (0, 48),
-    "Lo Auto Timing": (0, 49), "Mid Auto Timing": (0, 50), "Hi Auto Timing": (0, 51),
-    "Lo Character": (0, 52), "Mid Character": (0, 53), "Hi Character": (0, 54),
-    "Lo GR Mode": (0, 55), "Mid GR Mode": (0, 56), "Hi GR Mode": (0, 57),
-    "BIG": (0, 66), "AIR": (0, 67), "S/C": (0, 68), "Mode": (0, 69),
-    "Lo Makeup": (0, 73), "Mid Makeup": (0, 74), "Hi Makeup": (0, 75),
-    "Lo VCA": (0, 76), "Mid VCA": (0, 77), "Hi VCA": (0, 78),
-    "Lo Solo": (0, 70), "Mid Solo": (0, 71), "Hi Solo": (0, 72),
-    "Lo Mute": (0, 60), "Lo Byp": (0, 61), "Mid Mute": (0, 62),
-    "Mid Byp": (0, 63), "Hi Mute": (0, 64), "Hi Byp": (0, 65),
+    "Lo Gain": 20, "Mid Gain": 21, "Hi Gain": 22,
+    "Lo Freq": 23, "Hi Freq": 24,
+    "Mix": 29, "Input Gain": 30, "Output Gain": 31, "Mode": 69,
+    "Lo Threshold": 32, "Mid Threshold": 25, "Hi Threshold": 35,
+    "Lo Attack": 33, "Mid Attack": 27, "Hi Attack": 36,
+    "Lo Release": 34, "Mid Release": 28, "Hi Release": 37,
+    "Lo Ratio": 40, "Mid Ratio": 41, "Hi Ratio": 42,
+    "Lo Knee": 43, "Mid Knee": 44, "Hi Knee": 45,
+    "Lo Relax": 46, "Mid Relax": 47, "Hi Relax": 48,
+    "Lo Auto Timing": 49, "Mid Auto Timing": 50, "Hi Auto Timing": 51,
+    "Lo Character": 52, "Mid Character": 53, "Hi Character": 54,
+    "Lo GR Mode": 55, "Mid GR Mode": 56, "Hi GR Mode": 57,
+    "Lo Mute": 60, "Lo Byp": 61, "Mid Mute": 62,
+    "Mid Byp": 63, "Hi Mute": 64, "Hi Byp": 65,
+    "BIG": 66, "AIR": 67,
+    "Lo Makeup": 73, "Mid Makeup": 74, "Hi Makeup": 75,
+    "Lo VCA": 76, "Mid VCA": 77, "Hi VCA": 78,
 }
 
 
-class DrawmerKnob(QWidget):
-    """En specialritad ratt som efterliknar Drawmers svarta/grå rattar med gul markör."""
+class Knob(QWidget):
+    """Custom-painted rotary knob, black or grey, with a yellow pointer."""
     valueChanged = pyqtSignal(int)
 
     def __init__(self, label_text="", sub_text="", size=54, is_grey=False, cc_num=None, default_value=64, parent=None):
@@ -83,7 +65,7 @@ class DrawmerKnob(QWidget):
 
         self.setFixedSize(size + 36, size + 42)
         self.setCursor(Qt.PointingHandCursor)
-        # Se till att Qt inte fångar upp högerklick som en standard-kontextmeny
+        # Keep Qt from turning right-clicks into a context menu
         self.setContextMenuPolicy(Qt.PreventContextMenu)
 
     def setValue(self, val, force_emit=False):
@@ -98,7 +80,7 @@ class DrawmerKnob(QWidget):
             self._last_y = event.y()
             event.accept()
         elif event.button() == Qt.RightButton:
-            # Högerklick återställer alltid ratten till standardvärdet (default_value)
+            # Right-click resets the knob to its default value
             self.setValue(self.default_value, force_emit=True)
             event.accept()
         else:
@@ -125,13 +107,13 @@ class DrawmerKnob(QWidget):
         cy = (self.knob_size / 2) + 18
         r = self.knob_size / 2
 
-        # 1. Etikett ovanför ratten
+        # 1. Label above the knob
         painter.setPen(QColor("#E2E4E6"))
         font = QFont("Arial", 8, QFont.Bold)
         painter.setFont(font)
         painter.drawText(QRectF(0, 0, w, 16), Qt.AlignCenter, self.label_text)
 
-        # 2. Skala / Små vita prickar runt ratten
+        # 2. Scale ticks around the knob
         painter.setPen(QPen(QColor("#B0B5BA"), 1.5))
         for i in range(11):
             angle_deg = 225 - (i / 10.0) * 270
@@ -142,12 +124,12 @@ class DrawmerKnob(QWidget):
             y2 = cy - (r + 7) * math.sin(rad)
             painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
 
-        # 3. Skugga under ratten
+        # 3. Drop shadow
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(0, 0, 0, 140))
         painter.drawEllipse(QPointF(cx + 2, cy + 3), r, r)
 
-        # 4. Yttre rattkropp (Svart eller Grå för X-over)
+        # 4. Outer knob body (black, or grey for the crossovers)
         grad = QRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 1.4)
         if self.is_grey:
             grad.setColorAt(0, QColor("#8D9297"))
@@ -160,7 +142,7 @@ class DrawmerKnob(QWidget):
         painter.setPen(QPen(QColor("#0D0E10"), 1.5))
         painter.drawEllipse(QPointF(cx, cy), r, r)
 
-        # 5. Inre metallkapsel
+        # 5. Inner metal cap
         inner_r = r * 0.68
         inner_grad = QLinearGradient(cx - inner_r, cy - inner_r, cx + inner_r, cy + inner_r)
         if self.is_grey:
@@ -173,7 +155,7 @@ class DrawmerKnob(QWidget):
         painter.setPen(QPen(QColor("#505458"), 0.8))
         painter.drawEllipse(QPointF(cx, cy), inner_r, inner_r)
 
-        # 6. Gul/Vit visare (Drawmer-signatur)
+        # 6. Yellow pointer
         norm = (self.value - self.min_val) / (self.max_val - self.min_val)
         angle_deg = 225 - norm * 270
         rad = math.radians(angle_deg)
@@ -186,7 +168,7 @@ class DrawmerKnob(QWidget):
         painter.setPen(QPen(QColor("#F4D03F"), 3.2, Qt.SolidLine, Qt.RoundCap))
         painter.drawLine(QPointF(px1, py1), QPointF(px2, py2))
 
-        # 7. Undertext (t.ex. Hz, dB, Sec)
+        # 7. Unit text below (e.g. Hz, dB, Sec)
         if self.sub_text:
             painter.setPen(QColor("#A0A5AA"))
             painter.setFont(QFont("Arial", 7))
@@ -194,11 +176,11 @@ class DrawmerKnob(QWidget):
 
 
 class VUMeter(QWidget):
-    """Varmt bärnstensfärgad analog VU-mätare."""
+    """Analog-style VU meter with warm amber backlight."""
     def __init__(self, label="LEFT", parent=None):
         super().__init__(parent)
         self.label = label
-        self.needle_pos = 0.35  # 0.0 till 1.0
+        self.needle_pos = 0.35  # 0.0 to 1.0
         self.setFixedSize(195, 115)
 
     def setLevel(self, val_0_to_1):
@@ -209,13 +191,13 @@ class VUMeter(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
 
-        # Yttre mörk ram
+        # Dark outer frame
         rect = QRectF(4, 4, self.width() - 8, self.height() - 22)
         painter.setBrush(QColor("#111214"))
         painter.setPen(QPen(QColor("#3E4246"), 2))
         painter.drawRoundedRect(rect, 4, 4)
 
-        # Varm orange/gul bakgrundsbelysning
+        # Warm orange/yellow backlight
         inner = rect.adjusted(5, 5, -5, -5)
         grad = QRadialGradient(inner.center().x(), inner.bottom(), inner.width() * 0.85)
         grad.setColorAt(0.0, QColor("#FFF3B0"))
@@ -225,7 +207,7 @@ class VUMeter(QWidget):
         painter.setPen(Qt.NoPen)
         painter.drawRoundedRect(inner, 2, 2)
 
-        # VU-skala båge
+        # VU scale arc
         cx = inner.center().x()
         cy = inner.bottom() + 28
         radius = 78
@@ -234,18 +216,18 @@ class VUMeter(QWidget):
         scale_rect = QRectF(cx - radius, cy - radius, radius * 2, radius * 2)
         painter.drawArc(scale_rect, 52 * 16, 76 * 16)
 
-        # Röd +dB-zon till höger
+        # Red +dB zone on the right
         painter.setPen(QPen(QColor("#B91C1C"), 2.5))
         painter.drawArc(scale_rect, 52 * 16, 22 * 16)
 
-        # Skalsiffror & "VU"-text
+        # Scale numbers and "VU" text
         painter.setPen(QColor("#1F2937"))
         painter.setFont(QFont("Arial", 7, QFont.Bold))
         painter.drawText(QRectF(inner.left() + 14, inner.top() + 12, 150, 15), Qt.AlignCenter, "20  10  7  5  3   0    3")
         painter.setFont(QFont("Arial", 9, QFont.Bold))
         painter.drawText(QRectF(inner.left(), inner.top() + 36, inner.width(), 20), Qt.AlignCenter, "VU")
 
-        # Nål
+        # Needle
         angle_deg = 126 - (self.needle_pos * 72)
         rad = math.radians(angle_deg)
         nx = cx + (radius + 6) * math.cos(rad)
@@ -254,19 +236,19 @@ class VUMeter(QWidget):
         painter.setPen(QPen(QColor("#111111"), 1.8))
         painter.drawLine(QPointF(cx, inner.bottom()), QPointF(nx, ny))
 
-        # Nedre svart mask för nålfästet
+        # Black mask over the needle pivot
         painter.setBrush(QColor("#181A1C"))
         painter.setPen(Qt.NoPen)
         painter.drawRect(QRectF(inner.left(), inner.bottom() - 8, inner.width(), 10))
 
-        # Etikett under mätaren (LEFT / RIGHT)
+        # Label below the meter (LEFT / RIGHT)
         painter.setPen(QColor("#D1D5DB"))
         painter.setFont(QFont("Arial", 8, QFont.Bold))
         painter.drawText(QRectF(0, self.height() - 16, self.width(), 16), Qt.AlignCenter, self.label)
 
 
 class ToggleSwitch(QWidget):
-    """Klassisk metallisk vippströmbrytare med lysdiod."""
+    """Metal toggle switch with an LED."""
     toggled = pyqtSignal(bool)
 
     def __init__(self, top_label="OFF", bottom_label="ON", led_color="#22C55E", default_state=True, parent=None):
@@ -287,7 +269,7 @@ class ToggleSwitch(QWidget):
             self.toggled.emit(self.state)
             event.accept()
         elif event.button() == Qt.RightButton:
-            # Högerklick återställer brytaren till standardläget
+            # Right-click resets the switch to its default state
             self.state = self.default_state
             self.update()
             self.toggled.emit(self.state)
@@ -304,17 +286,17 @@ class ToggleSwitch(QWidget):
         painter.setFont(QFont("Arial", 7, QFont.Bold))
         painter.drawText(QRectF(0, 0, self.width(), 14), Qt.AlignCenter, self.top_label)
 
-        # Mutter runt brytaren
+        # Nut around the switch
         painter.setBrush(QColor("#9CA3AF"))
         painter.setPen(QPen(QColor("#1F2937"), 1.5))
         painter.drawEllipse(QPointF(cx, 28), 7, 7)
 
-        # Själva metallpinnen
+        # The lever
         painter.setBrush(QColor("#E5E7EB"))
         tip_y = 36 if self.state else 20
         painter.drawEllipse(QPointF(cx, tip_y), 3.5, 4.5)
 
-        # LED-indikator under
+        # LED below
         led_rect = QRectF(cx - 4, 43, 8, 8)
         if self.state:
             painter.setBrush(QColor(self.led_color))
@@ -329,7 +311,7 @@ class ToggleSwitch(QWidget):
 
 
 class StatusSwitch(QWidget):
-    """Tre-lägesbrytare: MUTE (upp) / ON (mitten) / BYP (ner)."""
+    """Three-position switch: MUTE (up) / ON (middle) / BYP (down)."""
     stateChanged = pyqtSignal(int)  # 0 = MUTE, 1 = ON, 2 = BYP
 
     def __init__(self, parent=None):
@@ -388,7 +370,7 @@ class StatusSwitch(QWidget):
 
 
 class CycleButton(QPushButton):
-    """Knapp som stegar mellan lägen. Vänsterklick = nästa, högerklick = föregående."""
+    """Button that steps through options. Left-click = next, right-click = previous."""
     indexChanged = pyqtSignal(int)
 
     def __init__(self, items, parent=None):
@@ -428,7 +410,7 @@ class CycleButton(QPushButton):
 
 
 class ModeSelector(QWidget):
-    """Väljare för STEREO / MID / SIDE."""
+    """Selector for STEREO / MID / SIDE."""
     modeChanged = pyqtSignal(int)
     LABELS = ["STEREO", "MID", "SIDE"]
     COLORS = ["#F59E0B", "#22C55E", "#EF4444"]
@@ -475,7 +457,7 @@ class ModeSelector(QWidget):
 
 
 class SoloButton(QWidget):
-    """SOLO-knapp för ett band. Vänsterklick växlar, högerklick stänger av."""
+    """SOLO button for one band. Left-click toggles, right-click turns it off."""
     toggledSolo = pyqtSignal(bool)
 
     def __init__(self, parent=None):
@@ -519,44 +501,8 @@ class SoloButton(QWidget):
         painter.drawText(rect, Qt.AlignCenter, "SOLO")
 
 
-class LEDMeterRow(QWidget):
-    """8-stegs Gain Reduction (G.R.) LED-rad."""
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setFixedHeight(26)
-        self.active_leds = 2
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
-
-        labels = ["20", "15", "10", "7", "5", "3", "2", "1"]
-        colors = ["#EF4444", "#EF4444", "#F59E0B", "#F59E0B", "#F59E0B", "#22C55E", "#22C55E", "#22C55E"]
-
-        painter.setPen(QColor("#D1D5DB"))
-        painter.setFont(QFont("Arial", 7, QFont.Bold))
-        painter.drawText(QRectF(2, 2, 28, 12), Qt.AlignLeft, "G.R.")
-
-        start_x = 34
-        spacing = 22
-        for i in range(8):
-            x = start_x + i * spacing
-            is_lit = (7 - i) < self.active_leds
-            painter.setBrush(QColor(colors[i]) if is_lit else QColor("#26292E"))
-            painter.setPen(QPen(QColor("#111214"), 1))
-            painter.drawEllipse(QPointF(x, 7), 3.8, 3.8)
-
-            painter.setPen(QColor("#9CA3AF"))
-            painter.setFont(QFont("Arial", 6))
-            painter.drawText(QRectF(x - 8, 13, 16, 12), Qt.AlignCenter, labels[i])
-
-        painter.setPen(QColor("#D1D5DB"))
-        painter.setFont(QFont("Arial", 7))
-        painter.drawText(QRectF(start_x + 8 * spacing - 4, 2, 24, 12), Qt.AlignLeft, "-dB")
-
-
-class Drawmer1973Panel(QWidget):
-    """Huvudchassi med Drawmer 1973-grafik, ramar och X-linjer."""
+class MainPanel(QWidget):
+    """Main window: the panel with all controls, frames and crossover lines."""
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Triband UI - Three Band Compressor Control for Bitwig")
@@ -637,7 +583,7 @@ class Drawmer1973Panel(QWidget):
             vu.setLevel(lv)
 
     def auto_connect(self):
-        """Kopplar vår port till 'Virtual Raw MIDI' om den finns."""
+        """Connect our output port to the first 'Virtual Raw MIDI' device, if any."""
         try:
             out = subprocess.run(["aconnect", "-l"], capture_output=True, text=True).stdout
             src = dst = None
@@ -736,7 +682,7 @@ class Drawmer1973Panel(QWidget):
     def snapshot(self):
         return {
             "knobs": {k: w.value for k, w in self.knobs.items() if k not in GLOBAL_KNOBS},
-            "switches": {k: bool(w.state) for k, w in self.switches.items() if k not in GLOBAL_SWITCHES},
+            "switches": {k: bool(w.state) for k, w in self.switches.items()},
             "status": {k: w.state for k, w in self.status_switches.items()},
             "cycles": {k: w.index for k, w in self.cycles.items()},
             "solos": {k: bool(w.on) for k, w in self.solos.items()},
@@ -748,7 +694,7 @@ class Drawmer1973Panel(QWidget):
                 self.knobs[k].value = max(0, min(127, int(v)))
                 self.knobs[k].update()
         for k, v in snap.get("switches", {}).items():
-            if k in self.switches and (include_globals or k not in GLOBAL_SWITCHES):
+            if k in self.switches:
                 self.switches[k].state = bool(v)
                 self.switches[k].update()
         for k, v in snap.get("status", {}).items():
@@ -773,7 +719,7 @@ class Drawmer1973Panel(QWidget):
         self._status_sent = self._status_sent_modes.get(new, {})
         self.mode = new
         self.mode_sel.setMode(new, emit=False)
-        self.send_cc(CC_MAP["Mode"][1], MODE_VALUES[new], channel=0)
+        self.send_cc(CC_MAP["Mode"], MODE_VALUES[new], channel=0)
         print("Mode:", ["STEREO", "MID", "SIDE"][new])
 
     def save_state(self):
@@ -783,7 +729,6 @@ class Drawmer1973Panel(QWidget):
             "mode": self.mode,
             "globals": {
                 "knobs": {k: self.knobs[k].value for k in GLOBAL_KNOBS if k in self.knobs},
-                "switches": {k: bool(self.switches[k].state) for k in GLOBAL_SWITCHES if k in self.switches},
             },
             "modes": {str(m): snap for m, snap in states.items()},
         }
@@ -803,7 +748,7 @@ class Drawmer1973Panel(QWidget):
             print(f"Could not read settings: {e}")
             return False
         if "modes" not in data:
-            # Gammalt format: allt tillhör STEREO
+            # Old format: everything belongs to STEREO
             self.apply_snapshot(data, include_globals=True)
             return True
         modes = {int(m): snap for m, snap in data["modes"].items()}
@@ -820,38 +765,35 @@ class Drawmer1973Panel(QWidget):
     def send_snapshot(self, snap, ch):
         for k, v in snap.get("knobs", {}).items():
             if k in CC_MAP:
-                self.send_cc(CC_MAP[k][1], v, channel=ch)
+                self.send_cc(CC_MAP[k], v, channel=ch)
         for k, v in snap.get("switches", {}).items():
             if k in CC_MAP:
-                self.send_cc(CC_MAP[k][1], 127 if v else 0, channel=ch)
+                self.send_cc(CC_MAP[k], 127 if v else 0, channel=ch)
         mutes = self.mode_mutes(ch)
         if not hasattr(self, "_mute_sent"):
             self._mute_sent = {}
         for prefix, st in snap.get("status", {}).items():
-            self.send_cc(CC_MAP[f"{prefix} Mute"][1], mutes.get(prefix, 0), channel=ch)
+            self.send_cc(CC_MAP[f"{prefix} Mute"], mutes.get(prefix, 0), channel=ch)
             self._mute_sent[(ch, prefix)] = mutes.get(prefix, 0)
-            self.send_cc(CC_MAP[f"{prefix} Byp"][1], 0 if st == 2 else 127, channel=ch)
+            self.send_cc(CC_MAP[f"{prefix} Byp"], 0 if st == 2 else 127, channel=ch)
         for k, v in snap.get("cycles", {}).items():
             if k in self.cycles and k in CC_MAP:
                 n = len(self.cycles[k].items)
-                self.send_cc(CC_MAP[k][1], int((v + 0.5) * 128 / n), channel=ch)
+                self.send_cc(CC_MAP[k], int((v + 0.5) * 128 / n), channel=ch)
 
     def send_all(self):
         for k in GLOBAL_KNOBS:
             if k in self.knobs:
                 self.send_cc(self.knobs[k].cc_num, self.knobs[k].value, channel=0)
-        for k in GLOBAL_SWITCHES:
-            if k in self.switches:
-                self.send_cc(CC_MAP[k][1], 127 if self.switches[k].state else 0, channel=0)
         for m in (0, 1, 2):
             snap = self.snapshot() if m == self.mode else self.mode_state.get(m)
             if snap is not None:
                 self.send_snapshot(snap, m)
         self._status_sent = {
-            p: (self.effective_mute(p), 0 if w.state == 2 else 127)
+            p: 0 if w.state == 2 else 127
             for p, w in self.status_switches.items()
         }
-        self.send_cc(CC_MAP["Mode"][1], MODE_VALUES[self.mode], channel=0)
+        self.send_cc(CC_MAP["Mode"], MODE_VALUES[self.mode], channel=0)
         self.update_mutes()
         print("Sent all values.")
 
@@ -875,20 +817,9 @@ class Drawmer1973Panel(QWidget):
         btn = CycleButton(items)
         btn.setMinimumWidth(74)
         btn.indexChanged.connect(
-            lambda i, k=cc_key, n=len(items): self.send_cc(CC_MAP[k][1], int((i + 0.5) * 128 / n)))
+            lambda i, k=cc_key, n=len(items): self.send_cc(CC_MAP[k], int((i + 0.5) * 128 / n)))
         self.cycles[cc_key] = btn
         return btn
-
-    def solo_active(self):
-        return any(w.on for w in self.solos.values())
-
-    def effective_mute(self, prefix):
-        if self.status_switches[prefix].state == 0:
-            return 127
-        solo = self.solos.get(prefix)
-        if self.solo_active() and not (solo and solo.on):
-            return 127
-        return 0
 
     def mode_snap(self, m):
         if m == self.mode:
@@ -915,22 +846,21 @@ class Drawmer1973Panel(QWidget):
         for m in group:
             for prefix, val in self.mode_mutes(m).items():
                 if self._mute_sent.get((m, prefix)) != val:
-                    self.send_cc(CC_MAP[f"{prefix} Mute"][1], val, channel=m)
+                    self.send_cc(CC_MAP[f"{prefix} Mute"], val, channel=m)
                     self._mute_sent[(m, prefix)] = val
 
     def send_status(self, prefix, state):
         if not hasattr(self, "_status_sent"):
             self._status_sent = {}
         byp_val = 0 if state == 2 else 127
-        last_mute, last_byp = self._status_sent.get(prefix, (None, None))
-        if byp_val != last_byp:
-            self.send_cc(CC_MAP[f"{prefix} Byp"][1], byp_val)
-        self._status_sent[prefix] = (last_mute, byp_val)
+        if byp_val != self._status_sent.get(prefix):
+            self.send_cc(CC_MAP[f"{prefix} Byp"], byp_val)
+        self._status_sent[prefix] = byp_val
         self.update_mutes()
 
     def make_knob(self, label, sub="", size=52, is_grey=False, map_key=None):
-        cc = CC_MAP[map_key][1] if map_key in CC_MAP else None
-        knob = DrawmerKnob(label, sub, size=size, is_grey=is_grey, cc_num=cc)
+        cc = CC_MAP[map_key] if map_key in CC_MAP else None
+        knob = Knob(label, sub, size=size, is_grey=is_grey, cc_num=cc)
         if map_key:
             self.knobs[map_key] = knob
         if cc is not None:
@@ -942,11 +872,11 @@ class Drawmer1973Panel(QWidget):
         main_layout.setContentsMargins(18, 12, 18, 16)
         main_layout.setSpacing(10)
 
-        # --- ÖVRE RADEN ---
+        # --- TOP ROW ---
         top_layout = QHBoxLayout()
         top_layout.setSpacing(14)
 
-        # 1. DRAWMER Logo + INPUT
+        # 1. TRIBAND logo + INPUT
         left_top = QVBoxLayout()
         brand = QLabel("TRIBAND")
         brand.setStyleSheet("color: #F3F4F6; font-family: 'Arial Black', Arial; font-size: 24px; font-style: italic; letter-spacing: 2px;")
@@ -965,7 +895,7 @@ class Drawmer1973Panel(QWidget):
         mode_box.layout().addWidget(self.mode_sel, alignment=Qt.AlignCenter)
         top_layout.addWidget(mode_box, alignment=Qt.AlignBottom)
 
-        # 3. DUBBLA VU-MÄTARE
+        # 3. VU meters (left / right)
         vu_container = QWidget()
         vu_layout = QHBoxLayout(vu_container)
         vu_layout.setContentsMargins(10, 4, 10, 0)
@@ -976,9 +906,7 @@ class Drawmer1973Panel(QWidget):
         vu_layout.addWidget(self.vu_right)
         top_layout.addWidget(vu_container, alignment=Qt.AlignBottom)
 
-        # 4. S/C (Sidechain)
-
-        # 5. 1973 Logo + OUTPUT (Mix & Gain)
+        # 4. Model label + OUTPUT (Mix & Gain)
         right_top = QVBoxLayout()
         model_lbl = QLabel("UI\nTHREE BAND STEREO · M/S COMPRESSOR")
         model_lbl.setAlignment(Qt.AlignRight)
@@ -997,7 +925,7 @@ class Drawmer1973Panel(QWidget):
 
         main_layout.addLayout(top_layout)
 
-        # --- NEDRE RADEN (LOW BAND | X-OVER | MID BAND | X-OVER | HIGH BAND) ---
+        # --- BOTTOM ROW (LOW BAND | X-OVER | MID BAND | X-OVER | HIGH BAND) ---
         bottom_layout = QHBoxLayout()
         bottom_layout.setSpacing(8)
 
@@ -1019,7 +947,7 @@ class Drawmer1973Panel(QWidget):
         lo_xover_col.addStretch()
         bottom_layout.addLayout(lo_xover_col)
 
-        # MID BAND (Kopplad till dina huvud-CC för Threshold, Attack, Release & Mid Gain)
+        # MID BAND
         mid_band = self.create_band_section(
             title="MID BAND",
             switch_label=None,
@@ -1095,13 +1023,13 @@ class Drawmer1973Panel(QWidget):
         layout.setContentsMargins(10, 6, 10, 8)
         layout.setSpacing(4)
 
-        # Bandtitel
+        # Band title
         header = QLabel(title)
         header.setAlignment(Qt.AlignCenter)
         header.setStyleSheet("border: none; color: #FFFFFF; font-weight: bold; font-size: 11px; letter-spacing: 1px; background: transparent;")
         layout.addWidget(header)
 
-        # Övre raden i bandet: BIG/AIR switch + STOR THRESHOLD + STATUS switch
+        # Upper row: BIG/AIR switch + large THRESHOLD + SOLO/STATUS
         upper_row = QHBoxLayout()
         if switch_label:
             sw_col = QVBoxLayout()
@@ -1110,7 +1038,7 @@ class Drawmer1973Panel(QWidget):
             sw_lbl.setStyleSheet("border: none; color: #D1D5DB; font-size: 8px; font-weight: bold; background: transparent;")
             sw_col.addWidget(sw_lbl)
             sw = ToggleSwitch("OFF", "ON", "#22C55E")
-            sw.toggled.connect(lambda on, c=CC_MAP[switch_label][1]: self.send_cc(c, 127 if on else 0))
+            sw.toggled.connect(lambda on, c=CC_MAP[switch_label]: self.send_cc(c, 127 if on else 0))
             self.switches[switch_label] = sw
             sw_col.addWidget(sw)
             upper_row.addLayout(sw_col)
@@ -1137,7 +1065,7 @@ class Drawmer1973Panel(QWidget):
 
         layout.addLayout(upper_row)
 
-        # G.R. LED-mätare
+        # VCA COLOR + MAKE-UP
         out_row = QHBoxLayout()
         out_row.setSpacing(6)
         bnd = gain_key.split()[0]
@@ -1155,21 +1083,19 @@ class Drawmer1973Panel(QWidget):
         out_row.addStretch()
         layout.addLayout(out_row)
 
-        # Nedre raden i bandet: ATTACK, RELEASE, GAIN
+        # Lower row: ATTACK, RELEASE, GAIN
         lower_row = QHBoxLayout()
         lower_row.setSpacing(2)
         att_knob = self.make_knob("ATTACK", "(mS)", size=44, map_key=att_key)
         rel_knob = self.make_knob("RELEASE", "(Sec)", size=44, map_key=rel_key)
         gain_knob = self.make_knob("GAIN", "(dB)", size=44, map_key=gain_key)
 
-        # Koppla GAIN-rattarna så de även rör VU-mätarna lite visuellt för extra liv
-
         lower_row.addWidget(att_knob)
         lower_row.addWidget(rel_knob)
         lower_row.addWidget(gain_knob)
         layout.addLayout(lower_row)
 
-        # Extra Compressor+-kontroller
+        # Additional Compressor+ controls
         prefix = gain_key.split()[0]
         extra_row = QHBoxLayout()
         extra_row.setSpacing(2)
@@ -1197,26 +1123,26 @@ class Drawmer1973Panel(QWidget):
         return box
 
     def paintEvent(self, event):
-        """Ritar det mörkgrå borstade chassit samt de vita X-linjerna mellan banden."""
+        """Paint the dark grey chassis and the white X lines between the bands."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
 
-        # Borstad mörkgrå metallbakgrund
+        # Dark grey metal background
         bg_grad = QLinearGradient(0, 0, 0, self.height())
         bg_grad.setColorAt(0.0, QColor("#26292E"))
         bg_grad.setColorAt(0.5, QColor("#1E2024"))
         bg_grad.setColorAt(1.0, QColor("#17191C"))
         painter.fillRect(self.rect(), bg_grad)
 
-        # Tunna vita X-linjer vid delningsfrekvenserna (X-over)
+        # Thin white X lines at the crossovers
         pen = QPen(QColor("#D1D5DB"), 2.0)
         painter.setPen(pen)
 
-        # Vänster X (mellan Low och Mid)
+        # Left X (between Low and Mid)
         painter.drawLine(308, 315, 368, 465)
         painter.drawLine(368, 315, 308, 465)
 
-        # Höger X (mellan Mid och High)
+        # Right X (between Mid and High)
         painter.drawLine(752, 315, 812, 465)
         painter.drawLine(812, 315, 752, 465)
 
@@ -1231,6 +1157,6 @@ if __name__ == '__main__':
     app = QApplication(sys.argv)
     app.setDesktopFileName("triband-ui")
     app.setWindowIcon(QIcon.fromTheme("triband-ui"))
-    window = Drawmer1973Panel()
+    window = MainPanel()
     window.show()
     sys.exit(app.exec_())

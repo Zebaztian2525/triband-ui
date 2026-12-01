@@ -20,7 +20,7 @@ function init() {
             });
         })(c);
     }
-    println("Triband UI Meter: skickar masternivå");
+    println("Triband UI Meter: sending master track level");
 }
 
 function flush() {}
