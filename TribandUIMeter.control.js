@@ -1,6 +1,6 @@
 loadAPI(17);
 host.setShouldFailOnDeprecatedUse(false);
-host.defineController("Triband UI", "Triband UI Meter", "1.0.2", "4e8b2d71-9a3c-4f05-b6e2-7c1a9d3f5b80", "Jan Ekbom");
+host.defineController("Triband UI", "Triband UI Meter", "1.0.3", "4e8b2d71-9a3c-4f05-b6e2-7c1a9d3f5b80", "Jan Ekbom");
 host.defineMidiPorts(0, 1);
 
 var out;

@@ -4,11 +4,14 @@ A hardware-style control surface for Linux that turns three of Bitwig Studio's o
 
 Triband UI makes no sound itself. It is a PyQt5 window that sends MIDI to Bitwig, and all audio processing happens in Bitwig's built-in devices. It was built for the master bus.
 
+Bitwig follows you: when you turn a knob in a band, Bitwig automatically shows that band's Compressor+, so you see the gain reduction, the curve and the meters while you turn.
+
 ![Triband UI](docs/screenshot.png)
 
 ## Features
 
 - Three bands (Low, Mid, High) with Threshold, Attack, Release, Ratio, Knee, Relax, Auto Timing, Character, GR Mode, VCA Color, Input, Make-up and band Gain
+- **Follows you in Bitwig:** turn a knob in a band and Bitwig shows that band's Compressor+ in the device panel, in Stereo, Mid and Side mode.
 - Low and High crossover frequencies
 - **BIG** (low band): makes the compressor less sensitive to low end, keeping a thick bottom
 - **AIR** (high band): a gentle high-shelf lift after compression
@@ -36,11 +39,11 @@ How to use it on a mix, control by control, with recipes: see the **[User Manual
 Download the `.deb` file from the [Releases](../../releases) page and install it:
 
 ```bash
-sudo dpkg -i triband-ui_1.0.2_all.deb
+sudo dpkg -i triband-ui_1.0.3_all.deb
 sudo apt install -f
 ```
 
-The package installs the program, a menu entry, the Bitwig meter script and two small configuration files that load the virtual MIDI module at boot with a single device (`midi_devs=1`). Load it once now so you don't have to reboot:
+The package installs the program, a menu entry, the Bitwig meter and focus scripts and two small configuration files that load the virtual MIDI module at boot with a single device (`midi_devs=1`). Load it once now so you don't have to reboot:
 
 ```bash
 sudo modprobe snd-virmidi midi_devs=1
@@ -70,8 +73,9 @@ The script copies `triband_ui.py` and `TribandUIMeter.control.js` into `triband-
 |---|---|---|---|
 | Generic MIDI Keyboard | Virtual Raw MIDI/1 | Into Bitwig | Receives the knobs and buttons from Triband UI. All your mappings belong to this controller. |
 | Triband UI Meter | Virtual Raw MIDI/2 | Out of Bitwig | Sends the master track level back to the VU meters. |
+| Triband UI Focus | Virtual Raw MIDI/2 | Into Bitwig | Shows the Compressor+ of the band you are turning in the device panel. |
 
-Without the first, Triband UI controls nothing. Without the second, everything works except the VU meters.
+Without the first, Triband UI controls nothing. Without the second, everything works except the VU meters. Without the third, everything works, but Bitwig does not follow you to the band you are working on.
 
 ### 1. The control connection
 
@@ -92,7 +96,22 @@ cp /usr/share/triband-ui/bitwig/TribandUIMeter.control.js "$HOME/Bitwig Studio/C
 
 Restart Bitwig, then **Add Controller → Triband UI → Triband UI Meter**, and choose **Virtual Raw MIDI/2** as MIDI *output*. The meters show the master track's final level, after everything on the master bus.
 
-### 3. The device chain
+### 3. Focus (optional, recommended)
+
+The focus script makes Bitwig follow you. When you turn a knob in a band, Bitwig selects the master track and shows that band's Compressor+ in the device panel, in the mode you are working in (Stereo, Mid or Side). You see the gain reduction, the curve and the meters while you turn.
+
+Copy the script into your Bitwig scripts folder:
+
+```bash
+mkdir -p "$HOME/Bitwig Studio/Controller Scripts/TribandFocus"
+cp /usr/share/triband-ui/bitwig/TribandFocus.control.js "$HOME/Bitwig Studio/Controller Scripts/TribandFocus/"
+```
+
+Restart Bitwig, then **Add Controller → Triband UI → Triband UI Focus**, and choose **Virtual Raw MIDI/2** as MIDI *input*.
+
+Keep the device panel open (press **D** in Bitwig), otherwise there is nothing to show. Focus waits until the knob has been still for a moment before it moves, so it does not jump around while you turn. The crossovers and the global controls (Input, Output, Mix, Mode) do not move the focus.
+
+### 4. The device chain
 
 The repository includes **`bitwig/Triband.bwpreset`** with the complete chain, including the BIG filter and the AIR EQ. Copy it into your Bitwig library, so it shows up in Bitwig's browser:
 
@@ -124,9 +143,9 @@ Chain                       Wet Gain ← OUTPUT GAIN, Mix ← MIX
 ![The Mid-Side Split layer](docs/chain-midside.png)
 *The Mid-Side Split layer*
 
-### 4. Mapping
+### 5. Mapping
 
-Bitwig does not store controller mappings in presets, so you need to map the chain once, even when you use `Triband.bwpreset`. After that, step 5 lets you reuse it without mapping again.
+Bitwig does not store controller mappings in presets, so you need to map the chain once, even when you use `Triband.bwpreset`. After that, step 6 lets you reuse it without mapping again.
 
 Right-click a parameter in Bitwig, choose **Map to Controller**, then move the matching control in Triband UI. Select the right mode in the window first: STEREO maps to the stereo copy, MID to the Mid copy and SIDE to the Side copy.
 
@@ -136,7 +155,7 @@ A few details:
 - **SOLO** needs no mapping. It works by muting the other bands, using the M buttons you already mapped.
 - **Character, GR Mode and VCA Color:** click the button in the window to send a value.
 
-### 5. Using the chain in other projects
+### 6. Using the chain in other projects
 
 Mappings are stored in the Bitwig project, not in presets. Loading `Triband.bwpreset` again gives you the chain *without* your mappings.
 
@@ -224,6 +243,8 @@ Check that the *Triband UI Meter* controller is added in Bitwig with Virtual Raw
 - **One-way control.** Triband UI cannot read values back from Bitwig. Whatever you change directly in Bitwig is overwritten the next time you press F5 or move that knob in the window.
 - Bitwig's own band solo buttons cannot be mapped, so SOLO is done with the mute buttons.
 - The meters show the master track level, not the level right after the compressor chain.
+- **Focus** selects the master track in Bitwig when it moves, so the track you had selected is deselected.
+- **Focus** finds its way by device names and order: the chain on the master track must be called **Chain** or **Triband**, the selector inside it **FX Selector**, and the layers in the FX Selector must be in the order **Stereo**, then **Mid-Side Split**. Inside each band, Compressor+ must be the first device, as in `Triband.bwpreset`.
 - Linux only.
 
 ## Disclaimer

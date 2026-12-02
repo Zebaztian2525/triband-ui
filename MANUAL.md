@@ -128,6 +128,12 @@ Do the matching with MIX at 100 %, and blend afterwards.
 - Check on more than one system: monitors, headphones, small speakers. Small earbuds have very little deep bass, so don't set the Low band only on them.
 - In Bitwig you can see how much each Compressor+ is reducing. For gentle bus work, a couple of dB is often enough.
 
+### 3.4 Seeing what you hear
+
+With the **Focus** script installed (see README), Bitwig shows the Compressor+ of the band you are turning, with its gain reduction, curve and meters. Use it while you learn: watch how much each band compresses, how Attack and Release change the movement, and what Ratio, Knee and Relax do to the curve.
+
+Then look away from the screen. Switch **STATUS** between ON and BYP and decide with your ears. The numbers help you understand what is happening, but the mix is judged by listening.
+
 ---
 
 ## 4. Choosing Character, VCA Color and GR Mode
