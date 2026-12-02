@@ -76,6 +76,7 @@ The script copies `triband_ui.py` and `TribandUIMeter.control.js` into `triband-
 | Triband UI Focus | Virtual Raw MIDI/2 | Into Bitwig | Shows the Compressor+ of the band you are turning in the device panel. |
 
 ![How the three controllers look in Bitwig's Settings → Controllers when everything is set up.](docs/controllers.png)
+
 *How the three controllers look in Bitwig's Settings → Controllers when everything is set up.*
 
 Without the first, Triband UI controls nothing. Without the second, everything works except the VU meters. Without the third, everything works, but Bitwig does not follow you to the band you are working on.
